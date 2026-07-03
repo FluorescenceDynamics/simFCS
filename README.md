@@ -1,6 +1,6 @@
 # FCS 3D Brownian / confocal simulator
 
-Forward FCS simulation: point emitters doing 3D Brownian motion in a periodic box,
+Simplistic FCS simulation: point emitters doing 3D Brownian motion in a periodic box,
 weighted by a Gaussian confocal detection volume, integrated into a Poisson photon
 trace. Primary output: a photon trace saved as `.npy` (+ a `.meta.json` sidecar).
 
@@ -9,6 +9,12 @@ trace. Primary output: a photon trace saved as `.npy` (+ a `.meta.json` sidecar)
 pip install -r requirements.txt
 python run.py
 ```
+or 
+```
+uv sync
+uv run python run.py
+```
+
 Needs a display (desktop OpenGL). Runs on Windows/macOS/Linux.
 
 ## Layout
@@ -17,6 +23,7 @@ Needs a display (desktop OpenGL). Runs on Windows/macOS/Linux.
   Red = currently inside the detection volume. Toggle `show 3D viz` off for speed.
 - **ACF** (right): measured G(tau) (log-tau) with the analytic FCS overlay.
 - **Photon trace** (bottom): live count-rate.
+- **Theme selector** for background and theme
 
 ## Two ways to run the clock
 - **Play/Pause**: live view, advances `steps/frame` per frame (playback speed).
