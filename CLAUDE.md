@@ -38,9 +38,21 @@ Direction
 Requires a display / desktop OpenGL (Windows, macOS, Linux).
 
 ```
+uv sync
+uv run python run.py
+```
+
+`uv` is the primary workflow (`pyproject.toml` + `uv.lock`, hatchling backend,
+`fcs_sim` packaged flat at the repo root). Plain pip still works if preferred:
+
+```
 pip install -r requirements.txt
 python run.py
 ```
+
+Note: the distribution name in `pyproject.toml` is `simFCS` (normalized to
+`simfcs` when installed, per PEP 503) — this is unrelated to the importable
+package name, which is `fcs_sim` everywhere in code (`from fcs_sim import ...`).
 
 Headless use (no GUI, for scripting / validation): import the package directly.
 
@@ -58,7 +70,11 @@ tau, g = correlate.autocorr_fft(counts, sim.cfg.dt)
 : CLI entry point. Imports and calls `fcs_sim.app.main()`.
 
 `requirements.txt`
-: numpy, imgui-bundle.
+: numpy, imgui-bundle (pip fallback).
+
+`pyproject.toml` / `uv.lock`
+: uv/hatchling packaging. `fcs_sim` built as a flat-layout package
+  (`[tool.hatch.build.targets.wheel] packages = ["fcs_sim"]`).
 
 `fcs_sim/__init__.py`
 : Package exports: `SimConfig`, `Simulator`, `correlate`.
@@ -101,12 +117,23 @@ tau, g = correlate.autocorr_fft(counts, sim.cfg.dt)
 
 `fcs_sim/app.py`
 : The Dear ImGui app (imgui-bundle: imgui + implot + implot3d).
+  - `_slider_float` / `_slider_int` — shared widget: a slider with a small
+    numeric input box beside it (typed values are clamped to the slider's
+    range) and the label drawn above, so it survives narrow docked panels.
   - `State` — all editable params + runtime flags, plus `sync_params`,
-    `compute_acf`, `push_live`, `save`.
+    `compute_acf`, `push_live`, `save`. Also holds `rp` (the live
+    `RunnerParams`, set by `main()`) and `theme_idx` for the color-mode picker.
   - `tick(state)` — per-frame stepping (via `pre_new_frame`); handles Play/Pause
     live mode and the timed acquisition run.
   - `panel_params` / `panel_viewport` / `panel_acf` / `panel_trace` — the four
-    dockable windows.
+    dockable windows. ACF and trace plots use `implot.AxisFlags_.auto_fit` on
+    both axes (continuous autoscale). `panel_params` has an "appearance"
+    section: a combo box over all built-in `hello_imgui.ImGuiTheme_` values
+    (`_THEMES` / `_THEME_NAMES`), applied live via `apply_tweaked_theme` +
+    `_sync_plot_theme` (re-syncs implot/implot3d styling, which is independent
+    of the hello_imgui theme and won't follow it automatically). Default is
+    `imgui_colors_light` — `white_is_white` is avoided, it ships a broken
+    out-of-range `WindowBg` color (see `test-theme.py`).
   - `main()` — assembles the docking layout and calls `immapp.run`.
 
 ## Data flow
@@ -154,6 +181,11 @@ re-checked this way (headless script above) before trusting the GUI.
 `_archive/` holds stray/duplicate files removed from the repo root during a
 layout cleanup (the package used to be nested an extra `fcs_sim/` level deep).
 Not part of the live codebase; kept for reference only.
+
+`white_bg_test.py` / `test-theme.py` at the repo root are standalone repro
+scripts from debugging the hello_imgui theme background issue, not part of
+`fcs_sim`. Not wired into any test runner; run directly with `uv run python
+<script>.py`.
 
 ## Roadmap (planned, not yet implemented)
 
